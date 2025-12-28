@@ -1,0 +1,26 @@
+SET NOCOUNT ON;
+WITH Numbers AS (
+    -- Generate numbers from 2 to 1000
+    SELECT 2 AS n
+    UNION ALL
+    SELECT n + 1
+    FROM Numbers
+    WHERE n < 1000
+),
+Primes AS (
+    -- Filter for numbers that have no divisors other than 1 and themselves
+    SELECT n
+    FROM Numbers n1
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM Numbers n2
+        WHERE n2.n > 1 
+          AND n2.n < n1.n 
+          AND n1.n % n2.n = 0
+    )
+)
+-- Concatenate prime numbers using the ampersand separator
+SELECT STRING_AGG(CAST(n AS VARCHAR), '&')
+FROM Primes
+OPTION (MAXRECURSION 0);
+go
