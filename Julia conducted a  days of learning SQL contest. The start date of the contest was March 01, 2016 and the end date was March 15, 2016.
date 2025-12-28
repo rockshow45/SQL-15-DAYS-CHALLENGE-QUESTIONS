@@ -1,0 +1,40 @@
+SET NOCOUNT ON;
+WITH daily_subs AS (
+        SELECT hacker_id, submission_date, COUNT(*) AS num_subs
+        FROM submissions
+        GROUP BY hacker_id, submission_date),
+    
+    all_days_subs AS (
+        SELECT submission_date, hacker_id
+        FROM (SELECT submission_date, 
+                     hacker_id,
+                     DENSE_RANK() OVER(ORDER BY submission_date ASC) AS day_num, 
+                     ROW_NUMBER() OVER (PARTITION BY hacker_id
+                                        ORDER BY submission_date ASC) AS streak
+              FROM daily_subs) AS streak_check
+        WHERE day_num = streak),
+        
+    num_all_day_subs AS (
+        SELECT submission_date, COUNT(*) AS num_subs
+        FROM all_days_subs
+        GROUP BY submission_date),
+    
+    daily_ranking AS (
+        SELECT submission_date, hacker_id,
+               ROW_NUMBER() OVER(PARTITION BY submission_date 
+                                 ORDER BY num_subs DESC, hacker_id ASC) AS rank
+        FROM daily_subs),
+    
+    daily_winners AS (
+        SELECT submission_date, hacker_id
+        FROM daily_ranking
+        WHERE rank = 1)
+-- Main query
+SELECT ads.submission_date, num_subs, h.hacker_id, name
+FROM num_all_day_subs AS ads
+LEFT JOIN daily_winners AS dw
+    ON ads.submission_date = dw.submission_date
+LEFT JOIN hackers as h
+    ON dw.hacker_id = h.hacker_id
+ORDER BY ads.submission_date ASC; 
+go
